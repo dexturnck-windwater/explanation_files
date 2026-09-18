@@ -1,0 +1,137 @@
+NINTENDO GAME QUESTIONS
+=========================
+
+Question 1 — Game List File
+
+Create a text file named games.txt.
+
+Manually write at least 5 game names.
+
+Example:
+
+Mario Kart 8
+Animal Crossing
+Splatoon 3
+Kirby
+Zelda
+
+Write a Python program to read the file and print all game names.
+
+
+--------------------------------------------------
+
+Question 2 — Game Information File
+
+Create a text file named game_info.txt.
+
+Each line contains:
+
+name,price,genre
+
+Example:
+
+Mario Kart 8,60,racing
+Kirby,50,adventure
+Splatoon 3,55,action
+
+Read the file and display:
+
+Game: Mario Kart 8
+Price: 60
+Genre: racing
+
+
+--------------------------------------------------
+
+Question 3 — Find Games by Genre
+
+Read game_info.txt.
+
+Ask the user to enter a genre.
+
+Print only the games that have that genre.
+
+Example:
+
+Enter genre: racing
+
+Game: Mario Kart 8
+Price: 60
+
+
+--------------------------------------------------
+
+Question 4 — Game Price Check
+
+Read game_info.txt.
+
+Ask the user to enter the maximum price they want to spend.
+
+Print all games that cost less than or equal to that price.
+
+Example:
+
+Enter maximum price: 55
+
+Kirby - 50
+Splatoon 3 - 55
+
+
+--------------------------------------------------
+
+Question 5 — Game Collection
+
+Create an empty list called:
+
+owned_games = []
+
+Use screen.textinput() to ask the user for a game name.
+
+Check the game against a list of available games.
+
+If the game exists, add its name to owned_games.
+
+After the user finishes adding games, print the complete
+owned_games list.
+
+
+--------------------------------------------------
+
+Question 6 — Nintendo Game Display
+
+Create a Turtle program using a list of dictionaries.
+
+Each dictionary should contain:
+
+- name
+- price
+- genre
+- game turtle
+
+Example:
+
+game_list = [
+    {
+        "name": "Mario Kart 8",
+        "price": 60,
+        "genre": "racing",
+        "game": turtle.Turtle()
+    },
+    {
+        "name": "Kirby",
+        "price": 50,
+        "genre": "adventure",
+        "game": turtle.Turtle()
+    }
+]
+
+Use a loop to display each game on the Turtle screen.
+
+Display:
+
+Game Name
+Price
+Genre
+
+Create the additional Turtle objects needed for the text display
+yourself.
