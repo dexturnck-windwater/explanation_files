@@ -416,3 +416,197 @@ Exercise 5:
 Add a message when there are no songs in the database.
 
 Hint: Use conditional rendering.
+
+
+
+
+# IMPORTANT NOTE: Prisma 6 vs Prisma 7 Setup Fix
+
+The original instructions were mainly written for Prisma 6. However, newer installations use Prisma 7, which introduces several configuration changes.
+
+If you are using Prisma 7, follow these steps to fix the setup.
+
+## 1. Modify schema.prisma
+
+Prisma 7 no longer supports writing the database URL inside schema.prisma.
+
+Remove this line:
+
+url = env("DATABASE_URL")
+
+Your datasource should look like this:
+
+datasource db {
+  provider = "sqlite"
+}
+
+Also make sure the generator uses the new Prisma 7 format:
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+Keep your Song model as before.
+
+## 2. Create prisma.config.ts
+
+Create a new file named:
+
+prisma.config.ts
+
+Place it in your project root, alongside package.json.
+
+Add this code:
+
+import "dotenv/config";
+import { defineConfig } from "prisma/config";
+import process from "node:process";
+
+export default defineConfig({
+    schema: "prisma/schema.prisma",
+    migrations: {
+        path: "prisma/migrations",
+    },
+    datasource: {
+        url: process.env.DATABASE_URL,
+    },
+});
+
+If VS Code shows an error saying that `process` is not recognized, install the Node.js type definitions:
+
+npm install -D @types/node
+
+The .env file should still contain:
+
+DATABASE_URL="file:./dev.db"
+
+## 3. Install the SQLite Adapter
+
+Prisma 7 requires a driver adapter when connecting Prisma Client directly to SQLite.
+
+Run:
+
+npm install @prisma/adapter-better-sqlite3@7 better-sqlite3
+
+## 4. Create server.js
+
+Create a new file named:
+
+server.js
+
+Place it in your project root, alongside package.json.
+
+Make sure package.json contains:
+
+"type": "module"
+
+Add the following code to server.js:
+
+import express from "express";
+import cors from "cors";
+import "dotenv/config";
+
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaClient } from "./generated/prisma/client.js";
+
+const adapter = new PrismaBetterSqlite3({
+    url: process.env.DATABASE_URL
+});
+
+const prisma = new PrismaClient({
+    adapter
+});
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+// Show all songs
+app.get("/songs", async (req, res) => {
+    const songs = await prisma.song.findMany();
+
+    res.json(songs);
+});
+
+// Add a song
+app.post("/songs", async (req, res) => {
+    const { title, unit, singer } = req.body;
+
+    const song = await prisma.song.create({
+        data: {
+            title,
+            unit,
+            singer
+        }
+    });
+
+    res.json(song);
+});
+
+app.listen(3000, () => {
+    console.log("Server running on port 3000");
+});
+
+This server provides two functions:
+
+GET /songs
+- Retrieves all songs from the database.
+
+POST /songs
+- Adds a new song to the database.
+
+These are the same two functions used in the original React project.
+
+## 5. Create the Database
+
+After updating the configuration and creating server.js, run these commands in your project root:
+
+npx prisma migrate dev --name init
+
+npx prisma generate
+
+The first command creates the SQLite database and its tables.
+
+The second command generates Prisma Client.
+
+## 6. Open Prisma Studio
+
+Run:
+
+npx prisma studio
+
+Prisma Studio still works normally with Prisma 7.
+
+You can view and manually add or edit records in the Song table.
+
+## 7. Start the Project
+
+Start the backend from the project root:
+
+node server.js
+
+Open another terminal and enter the frontend folder:
+
+cd frontend
+
+Start React:
+
+npm run dev
+
+Now React can communicate with Express, and Express can communicate with the SQLite database through Prisma.
+
+## Summary
+
+The main Prisma 7 changes are:
+
+1. Remove the database URL from schema.prisma.
+2. Create prisma.config.ts to configure the database URL.
+3. Install @types/node if TypeScript does not recognize process.
+4. Use the new Prisma Client generator configuration.
+5. Install the SQLite driver adapter.
+6. Create server.js using the updated Prisma Client initialization.
+7. Run the migration and generate commands again.
+
+Prisma Studio, SQLite, and the original React interface can still be used. The changes are mainly related to initial configuration and database connection.
