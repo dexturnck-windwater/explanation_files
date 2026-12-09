@@ -1,0 +1,418 @@
+# Project: Project SEKAI Song Database
+## React + Prisma + SQLite
+
+### 1. Project Introduction
+
+In this project, we will create a simple database application for storing Project SEKAI songs.
+
+We will use:
+
+- React (JavaScript) – User interface.
+- Prisma – Communicates with the database.
+- Prisma Studio – Allows us to view and manually edit database records.
+- SQLite – Stores the song information.
+- Express – Connects React to Prisma.
+
+We will only implement two main functions:
+
+1. Add Song
+2. Show All Songs
+
+### 2. Understanding the Database
+
+First, we need to decide what information each song record should contain.
+
+Our Song table will have three main fields:
+
+- title – Song name.
+- unit – Which unit performs the song.
+- singer – Singer or Vocaloid used in that version.
+
+Important:
+
+The same song can have different versions.
+
+For example, Vampire can have multiple records because different units and singers can perform the same song.
+
+Example database:
+
+| ID | Title | Unit | Singer |
+|---|---|---|---|
+| 1 | Vampire | MMJ | Hatsune Miku |
+| 2 | Vampire | N25 | Kagamine Len |
+
+Even though both records have the same title, they are different records.
+
+We should not use the song title as the primary key because multiple records can have the same title.
+
+### 3. Create the Project
+
+Create a folder:
+
+psekai-database
+
+Inside, create two folders:
+
+- backend
+- frontend
+
+### 4. Install Prisma and SQLite
+
+Open the backend folder in VS Code.
+
+Run:
+
+npm init -y
+
+Install Express:
+
+npm install express cors
+
+Install Prisma 6:
+
+npm install prisma@6 @prisma/client@6
+
+Initialize Prisma:
+
+npx prisma init --datasource-provider sqlite
+
+Open the file:
+
+prisma/schema.prisma
+
+Replace its contents with:
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Song {
+  id     Int    @id @default(autoincrement())
+  title  String
+  unit   String
+  singer String
+}
+
+Explanation:
+
+- Song is the database model.
+- id is the primary key.
+- title stores the song name.
+- unit stores the performing unit.
+- singer stores the singer or Vocaloid.
+
+### 5. Create the Database
+
+Open the .env file.
+
+Make sure it contains:
+
+DATABASE_URL="file:./dev.db"
+
+Run:
+
+npx prisma migrate dev --name init
+
+Then:
+
+npx prisma generate
+
+This creates the SQLite database and Song table.
+
+We don't need to create a database manually.
+
+### 6. Test Using Prisma Studio
+
+Run:
+
+npx prisma studio
+
+Prisma Studio will open in your browser.
+
+Find the Song table.
+
+Add these two records manually:
+
+First record:
+
+title: Vampire
+
+unit: MMJ
+
+singer: Hatsune Miku
+
+Second record:
+
+title: Vampire
+
+unit: N25
+
+singer: Kagamine Len
+
+Now we have two records with the same song title but different units and singers.
+
+This is why we use an ID to identify each record.
+
+### 7. Create the Backend
+
+Inside the backend folder, create:
+
+server.js
+
+Open package.json and add:
+
+"type": "module"
+
+Create the Express server:
+
+import express from "express";
+import cors from "cors";
+import { PrismaClient } from "@prisma/client";
+
+const app = express();
+const prisma = new PrismaClient();
+
+app.use(cors());
+app.use(express.json());
+
+// Show all songs
+app.get("/songs", async (req, res) => {
+    const songs = await prisma.song.findMany();
+
+    res.json(songs);
+});
+
+// Add a song
+app.post("/songs", async (req, res) => {
+    const { title, unit, singer } = req.body;
+
+    const song = await prisma.song.create({
+        data: {
+            title,
+            unit,
+            singer
+        }
+    });
+
+    res.json(song);
+});
+
+app.listen(3000, () => {
+    console.log("Server running on port 3000");
+});
+
+Explanation:
+
+GET /songs
+
+- Gets all song records from the database.
+- findMany() retrieves all records.
+- Sends the records back as JSON.
+
+POST /songs
+
+- Receives new song information from React.
+- Uses prisma.song.create() to insert a new record.
+- Saves the information into SQLite.
+
+Start the backend:
+
+node server.js
+
+### 8. Create React
+
+Open another terminal.
+
+Go back to the main project folder.
+
+Create the React project:
+
+npm create vite@latest frontend -- --template react
+
+Enter the frontend folder:
+
+cd frontend
+
+Install packages:
+
+npm install
+
+Start React:
+
+npm run dev
+
+### 9. Create the React Interface
+
+Open:
+
+frontend/src/App.jsx
+
+Replace everything with:
+
+import { useState } from "react";
+
+function App() {
+    const [title, setTitle] = useState("");
+    const [unit, setUnit] = useState("");
+    const [singer, setSinger] = useState("");
+
+    const [songs, setSongs] = useState([]);
+
+    async function addSong() {
+        await fetch("http://localhost:3000/songs", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                title,
+                unit,
+                singer
+            })
+        });
+
+        setTitle("");
+        setUnit("");
+        setSinger("");
+
+        alert("Song added!");
+    }
+
+    async function showAll() {
+        const response = await fetch(
+            "http://localhost:3000/songs"
+        );
+
+        const data = await response.json();
+
+        setSongs(data);
+    }
+
+    return (
+        <div>
+            <h1>Project SEKAI Song Database</h1>
+
+            <h2>Add Song</h2>
+
+            <input
+                placeholder="Song title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+            />
+
+            <input
+                placeholder="Unit"
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+            />
+
+            <input
+                placeholder="Singer"
+                value={singer}
+                onChange={(e) => setSinger(e.target.value)}
+            />
+
+            <button onClick={addSong}>
+                Add Song
+            </button>
+
+            <hr />
+
+            <button onClick={showAll}>
+                Show All Songs
+            </button>
+
+            <h2>Song List</h2>
+
+            {songs.map(song => (
+                <div key={song.id}>
+                    <p>ID: {song.id}</p>
+                    <p>Title: {song.title}</p>
+                    <p>Unit: {song.unit}</p>
+                    <p>Singer: {song.singer}</p>
+                    <hr />
+                </div>
+            ))}
+        </div>
+    );
+}
+
+export default App;
+
+### 10. Test the Application
+
+Make sure both servers are running.
+
+Backend:
+
+node server.js
+
+Frontend:
+
+npm run dev
+
+Open the React website.
+
+Try the following:
+
+1. Enter Vampire as the title.
+2. Enter MMJ as the unit.
+3. Enter Hatsune Miku as the singer.
+4. Click Add Song.
+5. Click Show All Songs.
+6. Check whether the new record appears.
+
+Try adding another Vampire record with N25 and Kagamine Len.
+
+Both records should appear separately.
+
+### 11. Understanding the Two Main Functions
+
+Add Song:
+
+React sends the information to Express.
+
+Express receives the information and uses Prisma to save it into SQLite.
+
+Show All Songs:
+
+React requests all song records from Express.
+
+Express uses Prisma's findMany() to retrieve the records.
+
+React receives the records and displays them using map().
+
+### 12. Final Exercises
+
+Exercise 1:
+
+Add another song with a different title, unit, and singer.
+
+Exercise 2:
+
+Add another version of an existing song.
+
+Can two records have the same title?
+
+Exercise 3:
+
+Add a new field called difficulty to the Song model.
+
+The difficulty should be a number.
+
+Hint: Remember to run a new migration after changing the model.
+
+Exercise 4:
+
+Change the display so that each song shows its title, unit, and singer on one line.
+
+Exercise 5:
+
+Add a message when there are no songs in the database.
+
+Hint: Use conditional rendering.
